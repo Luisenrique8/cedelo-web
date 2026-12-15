@@ -430,12 +430,31 @@ async function cargarListado(){
       ${ZONA.depto ? `<br><a class="link-mag" onclick="zonaTodoPeru()">Ver todo el Perú</a>` : ''}</div>`;
     return;
   }
+  arts = gratisPrimero(arts);
   ARTS = Object.fromEntries(arts.map(a=>[a.id,a]));
-  cont.innerHTML = arts.map(tarjetaArt).join('');
+  cont.innerHTML = htmlListado(arts);
   // si la ficha está abierta, se refresca con los datos nuevos
   if(FICHA_ID && !el('ficha-modal').classList.contains('hidden')){
     if(ARTS[FICHA_ID]) pintarFicha(ARTS[FICHA_ID]); else cerrarFicha();
   }
+}
+
+/* Regla de Cédelo: lo gratis (donaciones) va siempre primero en cualquier listado.
+   Dentro de cada grupo se respeta el orden que trae la consulta (lo más nuevo arriba).
+   El listado se carga completo (sin paginación), así que el orden se aplica sobre todos los resultados. */
+function gratisPrimero(arts){
+  return [...arts.filter(a=>a.modalidad==='gratis'), ...arts.filter(a=>a.modalidad!=='gratis')];
+}
+// Arma el listado; en la vista general destaca el bloque de donaciones con una cabecera
+function htmlListado(arts){
+  const gratis = arts.filter(a=>a.modalidad==='gratis').length;
+  if(SOLO_MIOS || FILTRO!=='todo' || !gratis) return arts.map(tarjetaArt).join('');
+  const resto = arts.length - gratis;
+  const cab = `<div class="grupo-gratis"><span class="gg-ico" aria-hidden="true">🎁</span>
+      <div class="gg-txt"><b>Gratis para ti</b><small>${gratis===1?'1 donación sin costo':`${gratis} donaciones sin costo`}</small></div>
+      <button class="gg-ver" onclick="setFiltro('gratis')">Ver solo donaciones</button></div>`;
+  const sep = resto ? `<div class="grupo-sep">Más publicaciones</div>` : '';
+  return cab + arts.slice(0,gratis).map(tarjetaArt).join('') + sep + arts.slice(gratis).map(tarjetaArt).join('');
 }
 
 /* ---------------- Tarjetas y ficha (estilo marketplace) ---------------- */
